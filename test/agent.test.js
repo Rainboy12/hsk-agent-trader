@@ -46,7 +46,6 @@ describe('V3 swap calldata', () => {
       tokenOut: '0x198c3EC5530463290e2F16988Bf6B8006F4C6995',
       fee: 3000,
       recipient: '0xA4E6AD3eC00c9a15Ba100b9a6b4572dd123f2172',
-      deadline: 1796123456,
       amountIn: 1000000n, amountOutMinimum: 990000n,
     };
     const { to, data, value } = buildSwapCalldata(params);

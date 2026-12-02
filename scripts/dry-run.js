@@ -38,17 +38,16 @@ async function main() {
   console.log(`MIN OUT (1% slippage): ${ethers.formatUnits(amountOutMin, decimalsOut)} tWHSK`);
 
   const recipient = '0xA4E6AD3eC00c9a15Ba100b9a6b4572dd123f2172'; // throwaway wallet (recipient only, not loaded)
-  const deadline = Math.floor(Date.now() / 1000) + 1200;
   const call = buildSwapCalldata({
     tokenIn: primary.tokenB, tokenOut: primary.tokenA, fee: primary.fee,
-    recipient, deadline, amountIn: quote.amountInRaw, amountOutMinimum: amountOutMin,
+    recipient, amountIn: quote.amountInRaw, amountOutMinimum: amountOutMin,
   });
   console.log('CALLDATA (exactInputSingle, NOT sent):');
   console.log(`  to: ${call.to}`);
   console.log(`  data: ${call.data}`);
   console.log(`  value: ${call.value}`);
-  console.log(`  decoded: tokenIn=${primary.tokenB} tokenOut=${primary.tokenA} fee=${primary.fee} recipient=${recipient} deadline=${deadline} amountIn=${quote.amountInRaw} amountOutMinimum=${amountOutMin}`);
-  console.log('Dry run complete — nothing was signed or broadcast. Live swap still blocked: wallet holds 0 HSK for gas.');
+  console.log(`  decoded: tokenIn=${primary.tokenB} tokenOut=${primary.tokenA} fee=${primary.fee} recipient=${recipient} amountIn=${quote.amountInRaw} amountOutMinimum=${amountOutMin}`);
+  console.log('Dry run complete — nothing was signed or broadcast.');
 }
 
 main().catch((e) => { console.error(`[fatal] ${e.message}`); process.exit(1); });

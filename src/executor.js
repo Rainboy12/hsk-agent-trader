@@ -22,7 +22,12 @@ const QUOTER_ABI = [
   'function quoteExactInputSingle((address tokenIn, address tokenOut, uint256 amountIn, uint24 fee, uint160 sqrtPriceLimitX96) params) external returns (uint256 amountOut, uint160 sqrtPriceX96After, uint32 initializedTicksCrossed, uint256 gasEstimate)',
 ];
 const ROUTER_ABI = [
-  'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 deadline, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params) external payable returns (uint256 amountOut)',
+  // SwapRouter02 (NOT the V3-v1 SwapRouter): ExactInputSingleParams has NO
+  // deadline field — deadline lives in multicall, not in the swap struct.
+  // The v1 struct (with deadline) hashes to selector 0x414bf389, which does
+  // not exist on this router and reverts with no data. Verified against the
+  // Blockscout-verified ABI: selector here is 0x04e45aaf.
+  'function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params) external payable returns (uint256 amountOut)',
 ];
 
 const ROUTER_IFACE = new ethers.Interface(ROUTER_ABI);
@@ -44,9 +49,9 @@ async function getQuote(provider, { tokenIn, tokenOut, fee, amountIn }) {
 }
 
 /** Build the exact calldata a live swap would send (no signing, no broadcast). */
-function buildSwapCalldata({ tokenIn, tokenOut, fee, recipient, deadline, amountIn, amountOutMinimum }) {
+function buildSwapCalldata({ tokenIn, tokenOut, fee, recipient, amountIn, amountOutMinimum }) {
   const data = ROUTER_IFACE.encodeFunctionData('exactInputSingle', [{
-    tokenIn, tokenOut, fee, recipient, deadline, amountIn, amountOutMinimum, sqrtPriceLimitX96: 0,
+    tokenIn, tokenOut, fee, recipient, amountIn, amountOutMinimum, sqrtPriceLimitX96: 0,
   }]);
   return { to: config.dex.swapRouter, data, value: 0n };
 }
@@ -66,7 +71,6 @@ async function executeSwap({ provider, wallet, tokenIn, tokenOut, fee, amountIn,
   const quote = await getQuote(provider, { tokenIn, tokenOut, fee, amountIn });
   const decimalsOut = await getDecimals(provider, tokenOut);
   const amountOutMin = minAmountOut(quote.amountOutRaw);
-  const deadline = Math.floor(Date.now() / 1000) + 1200; // 20 min
 
   const trade = {
     mode: config.paperMode ? 'paper' : 'live',
@@ -94,7 +98,7 @@ async function executeSwap({ provider, wallet, tokenIn, tokenOut, fee, amountIn,
   }
   const router = new ethers.Contract(config.dex.swapRouter, ROUTER_ABI, wallet);
   const tx = await router.exactInputSingle({
-    tokenIn, tokenOut, fee, recipient: wallet.address, deadline,
+    tokenIn, tokenOut, fee, recipient: wallet.address,
     amountIn: quote.amountInRaw, amountOutMinimum: amountOutMin, sqrtPriceLimitX96: 0,
   });
   console.log(`[live] swap sent: ${tx.hash} — waiting for confirmation...`);

@@ -84,31 +84,43 @@ node scripts/dry-run.js 1   # live prices + real quote + exact calldata, nothing
 Paper mode never loads the wallet and never sends a transaction. Price reads
 and QuoterV2 quotes are free `eth_call`s — no gas needed.
 
-### 4. Live testnet trading (BLOCKED on gas — see Funding)
+### 4. Live testnet trading — PROVEN LIVE (2 Dec 2026 ~12:20 WIB)
 
 ```bash
 HSK_PAPER_MODE=false npm start
 ```
 
 Live mode loads the throwaway wallet, does an exact-amount ERC20 `approve`
-then `exactInputSingle` with a 1% slippage guard and a 20-minute deadline.
-Testnet only, throwaway wallet only.
+then `exactInputSingle` with a 1% slippage guard. Testnet only, throwaway
+wallet only. **SwapRouter02's `exactInputSingle` has NO `deadline` field**
+(the V3-v1 struct with `deadline` hashes to selector `0x414bf389`, which
+does not exist on this router and reverts with no data — fixed 2 Dec, see
+STATUS.md). The live selector is `0x04e45aaf`.
 
-## Funding — the current blocker
+**Live trade proof (2 Dec 2026):** 1 tUSDT → 11.439740844892934564 tWHSK,
+tx `0xcaff9944b75d2660c99c605cf6849a880ec17097d50160f1206884278e08e17a`,
+block 36500885, gas 98,919 — [view on explorer](https://testnet-explorer.hskchain.net/tx/0xcaff9944b75d2660c99c605cf6849a880ec17097d50160f1206884278e08e17a).
+Wallet after trade: 999 tUSDT, 10,011.44 tWHSK, 0.0996 HSK. Position tracked
+in `state/positions.json`.
 
-- **Gas (HSK):** the wallet holds **0 HSK**. The official faucet
-  (`faucet.hsk.xyz`) needs a **reCAPTCHA v2 solve**, 1 HSK per address per 24h.
-  That solve needs a live browser + human — it is the only remaining blocker
-  for a live testnet trade. (Alternative gas source for the parent to try in a
-  browser: thirdweb's universal EVM faucet lists HashKey Chain testnet at
-  0.01 tHSK per 24h — wallet-connect flow, no captcha mentioned in its guide.)
-- **Test tokens (tWHSK / tUSDT / tWBTC):** no HSKSwap test-token faucet app
-  was found, and none is needed — each test token contract exposes an
+## Funding — RESOLVED 2 Dec 2026 (was the blocker, now done)
+
+- **Gas (HSK):** faucet claim completed in a live browser — the faucet button
+  says 1 HSK but the on-chain value was **0.1 HSK** (tx
+  `0x9cad083cbcd5e3aa103fb43aba73c724a8c8ec279dd846d79dc5fdb4305b9535`).
+  0.1 HSK is plenty at ~1 gwei gas: the whole live-trade run (3 faucet
+  claims + approve + swap) cost ~0.0004 HSK. Wallet holds ~0.0996 HSK.
+- **Test tokens (tWHSK / tUSDT / tWBTC):** each test token contract exposes an
   on-chain `faucet()` function (verified by read-only `eth_call` simulation
   from the wallet: `faucet()` succeeds, `mint()`/`drip()`/`claim()` revert;
-  owner is `0xFF7Df888C4DE9df4c044Fd0C7144AAfd1937569e`). Drip amount and
-  cooldown are unverified (public RPC blocks `debug_traceCall`). Calling
-  `faucet()` is still a transaction, so it needs HSK gas first — same blocker.
+  owner is `0xFF7Df888C4DE9df4c044Fd0C7144AAfd1937569e`). Calling `faucet()`
+  is a transaction, so it needs HSK gas — claimed 2 Dec via
+  `node scripts/claim-test-tokens.js`: tUSDT **1,000** (tx
+  `0xaf243c6c42d5960f10305dd341b42bb4e35ebb37bd36905074522a4273f8b31c`),
+  tWHSK **10,000** (tx
+  `0xe7e13f8de75ae01ccb8325c9e5954321e6a46d37c825bbc9b8ee3c40d0cb8b1e`),
+  tWBTC **0.01** (tx
+  `0x2276488c11bb343a8eb6328294837c5a42cdecfdb1ff652d4d13df4d36ef5673`).
 - **WHSK wrapping is NOT a workaround:** wrapping HSK into WHSK is also a
   transaction and needs HSK gas. (Also note the pools trade **tWHSK**, the
   test token, not WHSK.)
