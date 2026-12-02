@@ -1,0 +1,9 @@
+node_modules/
+.wallet.json
+.wallet-pass
+.env
+state/*.json
+!state/.gitkeep
+state/KILL
+*.log
+.DS_Store
